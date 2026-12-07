@@ -32,13 +32,14 @@ def skip_unless_importable(module, msg=None):
         return pytest.mark.skipif(False, reason=(msg or 'conditional skip'))
 
 
-def search_adapter_helper(rootdir, tmp_path, adapter):
+def search_adapter_helper(rootdir, tmp_path, adapter, docroot=''):
     support = WebSupport(
         srcdir=rootdir / 'test-searchadapters',
         builddir=tmp_path / 'websupport',
         status=StringIO(),
         warning=StringIO(),
         search=adapter,
+        docroot=docroot,
     )
     support.build()
 
@@ -60,7 +61,9 @@ def search_adapter_helper(rootdir, tmp_path, adapter):
     results = s.query('SomeLongRandomWord')
     assert len(results) == 1, f'{adapter} search adapter returned {len(results)} search result(s), should have been 1'  # NoQA: E501
     # Make sure it works through the WebSupport API
-    support.get_search_results('SomeLongRandomWord')
+    result = support.get_search_results('SomeLongRandomWord')
+    prefix = docroot or '../'
+    assert f'href="{prefix}markup/?highlight=SomeLongRandomWord"' in result['body']
 
 
 @skip_unless_importable('xapian', 'needs xapian bindings installed')
@@ -71,5 +74,6 @@ def test_xapian(rootdir, tmp_path):
 
 @skip_unless_importable('whoosh', 'needs whoosh package installed')
 @skip_if_sqlalchemy_missing
-def test_whoosh(rootdir, tmp_path):
-    search_adapter_helper(rootdir, tmp_path, 'whoosh')
+@pytest.mark.parametrize('docroot', ['', '/manual/docs/'])
+def test_whoosh(rootdir, tmp_path, docroot):
+    search_adapter_helper(rootdir, tmp_path, 'whoosh', docroot)
