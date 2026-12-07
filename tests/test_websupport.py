@@ -82,6 +82,16 @@ def test_get_document(support):
 
 
 @skip_if_sqlalchemy_missing
+@with_support(docroot='/manual/docs/')
+def test_document_links_under_docroot(support):
+    support.build()
+    document = support.get_document('markup')
+    assert 'href="/manual/docs/subdir/includes/"' in document['body']
+    assert 'href="/manual/docs/' in document['relbar']
+    assert 'href="/static/' in document['css']
+
+
+@skip_if_sqlalchemy_missing
 @with_support()
 def test_comments(support):
     support.build()

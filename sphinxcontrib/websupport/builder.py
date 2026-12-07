@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from docutils.io import StringOutput
 from sphinx.jinja2glue import BuiltinTemplateLoader
-from sphinx.util.osutil import copyfile, ensuredir, os_path, relative_uri
+from sphinx.util.osutil import copyfile, ensuredir, os_path
 
 from sphinxcontrib.serializinghtml import PickleHTMLBuilder
 from sphinxcontrib.websupport import package_dir
@@ -45,6 +45,7 @@ class WebSupportBuilder(PickleHTMLBuilder):
     Builds documents for the web support package.
     """
     name = 'websupport'
+    docroot = ''
     default_translator_class = WebSupportTranslator
     versioning_compare = True  # for commentable node's uuid stability.
 
@@ -74,6 +75,11 @@ class WebSupportBuilder(PickleHTMLBuilder):
         self.virtual_staticdir = virtual_staticdir
         self.search: BaseSearch = search  # type: ignore[assignment]
         self.storage = storage
+
+    def get_relative_uri(self, from_: str, to: str, typ: str | None = None) -> str:
+        if self.docroot and from_ != to:
+            return posixpath.join('/', self.docroot, self.get_target_uri(to, typ))
+        return super().get_relative_uri(from_, to, typ)
 
     def prepare_writing(self, docnames: Iterable[str]) -> None:
         super().prepare_writing(set(docnames))
@@ -120,13 +126,11 @@ class WebSupportBuilder(PickleHTMLBuilder):
         ctx = self.globalcontext.copy()
         ctx['pagename'] = pagename
 
-        def pathto(otheruri: str, resource: bool = False,
-                   baseuri: str = self.get_target_uri(pagename)) -> str:
+        def pathto(otheruri: str, resource: bool = False) -> str:
             if resource and '://' in otheruri:
                 return otheruri
             elif not resource:
-                otheruri = self.get_target_uri(otheruri)
-                return relative_uri(baseuri, otheruri) or '#'
+                return self.get_relative_uri(pagename, otheruri) or '#'
             else:
                 return '/' + posixpath.join(self.virtual_staticdir, otheruri)
         ctx['pathto'] = pathto

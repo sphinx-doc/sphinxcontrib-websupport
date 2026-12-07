@@ -127,6 +127,7 @@ class WebSupport:
             app = Sphinx(self.srcdir, self.srcdir, self.outdir, self.doctreedir,
                          self.buildername, self.confoverrides, status=self.status,
                          warning=self.warning)
+            app.builder.docroot = self.docroot  # type: ignore[attr-defined]
             app.builder.set_webinfo(  # type: ignore[attr-defined]
                 self.staticdir,
                 self.staticroot,
@@ -223,7 +224,7 @@ class WebSupport:
             'q': q,
             'search_performed': True,
             'search_results': results,
-            'docroot': '../',  # XXX
+            'docroot': f'/{self.docroot}/' if self.docroot else '../',
             '_': _,
         }
         document = {
